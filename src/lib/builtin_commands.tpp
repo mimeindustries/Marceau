@@ -95,7 +95,7 @@ static void _resetConfig(ArduinoJson::JsonObject &inJson, ArduinoJson::JsonObjec
 template <uint8_t CMD_COUNT>
 void Marceau<CMD_COUNT>::resetConfig(ArduinoJson::JsonObject &inJson, ArduinoJson::JsonObject &outJson){
   resetSettings();
-  ESP.restart();
+  marceauRestart();
 }
 
 static void _startWifiScan(ArduinoJson::JsonObject &inJson, ArduinoJson::JsonObject &outJson){
@@ -103,7 +103,7 @@ static void _startWifiScan(ArduinoJson::JsonObject &inJson, ArduinoJson::JsonObj
 }
 
 static void _freeHeap(ArduinoJson::JsonObject &inJson, ArduinoJson::JsonObject &outJson){
-  outJson["msg"] = ESP.getFreeHeap();
+  outJson["msg"] = marceauFreeHeap();
 }
 
 static void _uptime(ArduinoJson::JsonObject &inJson, ArduinoJson::JsonObject &outJson){

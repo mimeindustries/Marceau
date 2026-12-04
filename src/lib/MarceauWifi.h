@@ -2,16 +2,15 @@
 #define __MarceauWifi_h__
 
 #include "Arduino.h"
+#include "lib/MarceauPlatform.h"
 #ifdef ESP8266
-  #include <ESP8266WiFi.h>
   #include "WiFiClient.h"
-#endif
-#ifdef ESP32
-  #include "WiFi.h"
 #endif
 #include "lib/MarceauSettings.h"
 #include "DNSServer.h"
-#include "Ticker.h"
+#ifndef MARCEAU_RP2040
+  #include "Ticker.h"   // arduino-pico has no Ticker library
+#endif
 #include "lib/ArduinoJson/ArduinoJson.h"
 
 typedef void (* dataHandler) (char *);

@@ -13,7 +13,24 @@ It's easy to add new commands to Marceau for use with your own projects; see the
 Supported boards
 ----------------
 
-ESP32 (Arduino core 2.x or 3.x) and ESP8266.
+ESP32 (Arduino core 2.x or 3.x), ESP8266, and the Raspberry Pi Pico W and Pico 2 W.
+
+### Raspberry Pi Pico W / Pico 2 W
+
+Use Earle Philhower's [arduino-pico](https://github.com/earlephilhower/arduino-pico) core (add
+`https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json` to the Arduino
+IDE's *Additional boards manager URLs*, then install *Raspberry Pi Pico/RP2040/RP2350*). The official Arduino Mbed
+core isn't supported.
+
+ * **Board:** *Raspberry Pi Pico 2 W* (or *Raspberry Pi Pico W*). WiFi needs a W board; on a Pico without WiFi only
+   serial control works.
+ * **Flash Size:** pick an option with a filesystem, e.g. *4MB (Sketch: 2MB, FS: 2MB)* on a Pico 2 W, or the files
+   under `/a/` can't be served. The EEPROM emulation uses its own 4KB sector on top of that.
+ * **Access point:** the same as on ESP boards: the device is at 192.168.4.1, and the WebSocket server is on port 8899.
+ * **Default AP name:** `Marceau-XXXX` comes from the board's unique ID rather than the MAC address, which can't be
+   read before the access point starts.
+ * **Station mode** and the WiFi connect/disconnect events aren't available (they're disabled on every board, see
+   Known limitations).
 
 Dependencies
 ------------
@@ -23,6 +40,7 @@ The web and WebSocket servers use the maintained [ESP32Async](https://github.com
  * [ESP Async WebServer](https://github.com/ESP32Async/ESPAsyncWebServer) 3.6.0 or later
  * [Async TCP](https://github.com/ESP32Async/AsyncTCP) 3.3.2 or later (ESP32)
  * [ESP Async TCP](https://github.com/ESP32Async/ESPAsyncTCP) 2.0.0 or later (ESP8266)
+ * [RPAsyncTCP](https://github.com/ayushsharma82/RPAsyncTCP) 1.3.2 or later (Pico W / Pico 2 W)
 
 Uninstall any older copies by me-no-dev (e.g. `AsyncTCP`, `ESPAsyncTCP`, `ESP Async WebServer` 1.x) so the compiler doesn't pick them up instead.
 
@@ -71,10 +89,10 @@ The web server on port 80 serves two sets of files:
 
 ### LittleFS (replaces SPIFFS)
 
-The filesystem is **LittleFS** on both ESP32 and ESP8266. Earlier versions used SPIFFS, which is deprecated, isn't power-loss safe, and has no upload plugin for Arduino IDE 2.x.
+The filesystem is **LittleFS** on every board. Earlier versions used SPIFFS, which is deprecated, isn't power-loss safe, and has no upload plugin for Arduino IDE 2.x.
 
  * **ESP32:** Marceau mounts the partition labelled `spiffs`, which is LittleFS's default label, so existing partition tables work unchanged (keep the data partition's name and subtype as `spiffs`). Up to 30 files can be open at once.
- * **ESP8266:** the filesystem size comes from the board's Flash Size option.
+ * **ESP8266, Pico W and Pico 2 W:** the filesystem size comes from the board's Flash Size option.
  * **No format on failure.** If the partition doesn't hold a LittleFS filesystem, it isn't mounted and is left untouched. Only the built-in files are served, and the serial console shows:
 
    ```
@@ -87,6 +105,7 @@ The filesystem is **LittleFS** on both ESP32 and ESP8266. Earlier versions used 
 **Uploading the data folder:**
 
  * **Arduino IDE 2.x:** install the [arduino-littlefs-upload](https://github.com/earlephilhower/arduino-littlefs-upload) plugin, close the Serial Monitor, then press `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS) and run *Upload LittleFS*. It uploads the sketch's `data` folder; check the robot's serial output afterwards shows `Mounted: yes`.
+ * **Arduino IDE 2.x on a Pico:** the same plugin works; select a Flash Size with a filesystem first.
  * **Command line (ESP32):** build an image with `mklittlefs`, which comes with the ESP32 core, then write it to the data partition with `esptool`. The size and offset must match your partition table; for example, for a 0x5E0000 byte partition at 0x210000:
 
    ```bash
@@ -117,7 +136,8 @@ marcel.saveDeviceSettings(&mine, sizeof(mine), 1);
  * **Header:** the helpers store 2 magic bytes and the version byte in front of the data. A block that was never saved, or was saved under another version number, isn't loaded. Raise the version when the layout of your structure changes.
  * **Location:** the area starts at `deviceSettingsOffset()`, which is `2 + sizeof(MarceauSettings)`. Mirobot already keeps its settings there, so Mirobot devices keep their data, and products that don't reserve space behave as before. Marceau's own settings, and `resetConfig`, never touch the area.
  * **If `MarceauSettings` changes size,** the area moves with it, so saved device settings fail their check and go back to defaults once.
- * **Size:** EEPROM is one 4KB flash sector on ESP8266, and Marceau's own settings use about 350 bytes of it.
+ * **Size:** EEPROM is one 4KB flash sector on ESP8266 and on the Pico, and Marceau's own settings use about 350
+   bytes of it.
 
 Changes in 0.1.0
 ----------------

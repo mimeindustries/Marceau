@@ -1,14 +1,9 @@
 #include "Arduino.h"
 #include "MarceauWeb.h"
 #include "FS.h"
-#ifdef ESP8266
-  #include <ESP8266WiFi.h>
-#endif
-#ifdef ESP32
-  #include <WiFi.h>
-#endif
+#include "MarceauPlatform.h"
 #include <LittleFS.h>
-// ESP32Async/ESPAsyncWebServer (pulls in AsyncTCP or ESPAsyncTCP itself)
+// ESP32Async/ESPAsyncWebServer (pulls in AsyncTCP, ESPAsyncTCP or RPAsyncTCP itself)
 #include <ESPAsyncWebServer.h>
 #include "webFiles.h"
 
@@ -86,7 +81,9 @@ void MarceauWeb::begin() {
   unsigned int totalBytes = res ? LittleFS.totalBytes() : 0;
   unsigned int usedBytes = res ? LittleFS.usedBytes() : 0;
 #else
-  // ESP8266: auto-format is off so a failed mount never wipes the flash.
+  // ESP8266 and Pico W / Pico 2 W (same LittleFS API): the size comes from the
+  // board's Flash Size option. Auto-format is off so a failed mount never
+  // wipes the flash.
   fs::FS &webFS = LittleFS;
   LittleFSConfig fsConfig;
   fsConfig.setAutoFormat(false);

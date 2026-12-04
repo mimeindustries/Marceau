@@ -1,12 +1,7 @@
 #include "Arduino.h"
 #include "MarceauWebSocket.h"
-#ifdef ESP8266
-  #include <ESP8266WiFi.h>
-#endif
-#ifdef ESP32
-  #include <WiFi.h>
-#endif
-// ESP32Async/ESPAsyncWebServer (pulls in AsyncTCP or ESPAsyncTCP itself)
+#include "MarceauPlatform.h"
+// ESP32Async/ESPAsyncWebServer (pulls in AsyncTCP, ESPAsyncTCP or RPAsyncTCP itself)
 #include <ESPAsyncWebServer.h>
 
 AsyncWebServer wsServer(8899);
