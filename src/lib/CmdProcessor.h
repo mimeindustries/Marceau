@@ -3,11 +3,18 @@
 
 #include "Arduino.h"
 #include "Marceau.h"
+#include "MarceauPlatform.h"
 #include "./lib/ArduinoJson/ArduinoJson.h"
 
 #define OUTPUT_HANDLER_COUNT 2
 
+#ifdef MARCEAU_AVR
+#define JSON_BUFFER_LENGTH 128
+#define COMPLETE_BUFFER_LENGTH 60
+#else
 #define JSON_BUFFER_LENGTH 2048
+#define COMPLETE_BUFFER_LENGTH 128
+#endif
 
 typedef void (* Fn) (ArduinoJson::JsonObject &, ArduinoJson::JsonObject &);
 typedef void (* jsonMsgHandler) (ArduinoJson::JsonObject &);

@@ -39,9 +39,15 @@ boolean CmdProcessor<CMD_COUNT>::processMsg(char * msg){
   const char* cmd;
   const char* id;
   int cmd_num, i;
+#ifdef MARCEAU_AVR
+  // There's too little RAM on these to use the heap
+  StaticJsonBuffer<JSON_BUFFER_LENGTH> incomingBuffer;
+  StaticJsonBuffer<JSON_BUFFER_LENGTH> outgoingBuffer;
+#else
   // Heap rather than a 2KB stack buffer: the ESP8266 loop stack is only 4KB
   DynamicJsonBuffer incomingBuffer(256);
   DynamicJsonBuffer outgoingBuffer;
+#endif
   JsonObject& outMsg = outgoingBuffer.createObject();
   
   JsonObject& inMsg = incomingBuffer.parseObject(msg);
@@ -105,7 +111,7 @@ template <int CMD_COUNT>
 unsigned long CmdProcessor<CMD_COUNT>::sendComplete(){
   if(in_process){
     in_process = false;
-    StaticJsonBuffer<128> outBuffer;
+    StaticJsonBuffer<COMPLETE_BUFFER_LENGTH> outBuffer;
     JsonObject& outMsg = outBuffer.createObject();
     sendResponse("complete", outMsg, *current_id);
     tcom = millis();

@@ -2,24 +2,29 @@
 #define __Marceau_h__
 
 #include "Arduino.h"
+#include "lib/MarceauPlatform.h"
 #include "lib/CmdProcessor.h"
 #include "lib/ArduinoJson/ArduinoJson.h"
 #include "lib/MarceauSettings.h"
 #include "lib/webFiles.h"
 #include <EEPROM.h>
+
+#ifdef MARCEAU_WIFI
 #include <atomic>
 #include <memory>
-
-
 #include "lib/MarceauWifi.h"
 #include "lib/MarceauWeb.h"
 #include "lib/MarceauWebSocket.h"
+#endif //MARCEAU_WIFI
 
-#define JSON_BUFFER_LENGTH 2048
+#ifdef MARCEAU_WIFI
 #define SERIAL_BUFFER_LENGTH 2048
 #define WS_QUEUE_LENGTH 2048   // must be a power of two
-
 #define BUILTIN_CMDS 7
+#else
+#define SERIAL_BUFFER_LENGTH 180
+#define BUILTIN_CMDS 2
+#endif //MARCEAU_WIFI
 
 typedef void (* Fn) (ArduinoJson::JsonObject &, ArduinoJson::JsonObject &);
 typedef void (* cb) ();
@@ -27,6 +32,7 @@ typedef void (* cb) ();
 class MarceauBase
 {
   public:
+#ifdef MARCEAU_WIFI
     // Pure virtual: these were declared but never defined, which only linked
     // because optimised builds happened to drop the references to MarceauBase's vtable
     virtual void handleWsMsg(char * msg) = 0;
@@ -34,6 +40,7 @@ class MarceauBase
     virtual void setConfig(ArduinoJson::JsonObject &inJson, ArduinoJson::JsonObject &outJson) = 0;
     virtual void resetConfig(ArduinoJson::JsonObject &inJson, ArduinoJson::JsonObject &outJson) = 0;
     virtual ~MarceauBase() {}
+#endif //MARCEAU_WIFI
 };
 
 template <uint8_t CMD_COUNT>
@@ -51,6 +58,7 @@ class Marceau: public MarceauBase{
     boolean blocking;
     long last_command;
 
+#ifdef MARCEAU_WIFI
     MarceauWifi wifi;
     void enableWifi();
     void setHostname(const char * hostname);
@@ -59,6 +67,7 @@ class Marceau: public MarceauBase{
     virtual void getConfig(ArduinoJson::JsonObject &inJson, ArduinoJson::JsonObject &outJson);
     virtual void setConfig(ArduinoJson::JsonObject &inJson, ArduinoJson::JsonObject &outJson);
     virtual void resetConfig(ArduinoJson::JsonObject &inJson, ArduinoJson::JsonObject &outJson);
+#endif //MARCEAU_WIFI
     void saveSettings();
 
     // Device settings: an EEPROM area straight after Marceau's own settings
@@ -84,7 +93,6 @@ class Marceau: public MarceauBase{
     void version(char);
     void initCmds();
     void serialHandler();
-    void wsHandler();
     Stream *_s;
     unsigned long last_char;
     
@@ -94,6 +102,8 @@ class Marceau: public MarceauBase{
     bool serialEnabled;
     CmdProcessor<CMD_COUNT+BUILTIN_CMDS> p;
 
+#ifdef MARCEAU_WIFI
+    void wsHandler();
     // WebSocket messages arrive on the network task (ESP32), in the SDK's
     // system context (ESP8266) or from lwIP's background context (Pico W). They're queued here and processed from loop()
     // so commands never run concurrently with loop() or where delay() is illegal.
@@ -111,6 +121,7 @@ class Marceau: public MarceauBase{
     void wifiScanNotifier();
     MarceauWeb webServer;
     MarceauWebSocket socketServer;
+#endif //MARCEAU_WIFI
     bool penflag;
     uint16_t deviceSettingsBytes;
 

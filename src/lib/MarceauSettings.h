@@ -1,11 +1,19 @@
 #ifndef __MarceauSettings_h__
 #define __MarceauSettings_h__
 
+#include "MarceauPlatform.h"
+
 // Settings Constants
 #define EEPROM_OFFSET 0
 #define MAGIC_BYTE_1 0xF0
 #define MAGIC_BYTE_2 0x0D
+#ifdef MARCEAU_AVR
+// Mirobot v1 and v2 keep their calibration straight after these settings, so
+// this has to stay the same size
+#define SETTINGS_VERSION 1
+#else
 #define SETTINGS_VERSION 22
+#endif
 #define RESET_COUNTER 0
 
 // Artie defaults
@@ -35,6 +43,7 @@
 
 struct MarceauSettings {
   uint8_t      settingsVersion;
+#ifndef MARCEAU_AVR
   char         sta_ssid[32+1];    // need space for 0 byte terminator
   char         sta_pass[64+1];
   bool         sta_dhcp;
@@ -73,7 +82,7 @@ struct MarceauSettings {
 
   // Colour calibration values
   uint16_t colourCRGB[7][4]; // crgb values for the seven colour sensor colours
-
+#endif //MARCEAU_AVR
 };
 
 #endif

@@ -1,3 +1,6 @@
+#include "MarceauPlatform.h"
+// Boards without WiFi don't use this file
+#ifdef MARCEAU_WIFI
 #include "Arduino.h"
 #include "MarceauWebSocket.h"
 #include "MarceauPlatform.h"
@@ -41,3 +44,5 @@ bool MarceauWebSocket::hasClients(){
 void MarceauWebSocket::sendText(const char *text, size_t len){
   ws.textAll(text, len);
 }
+
+#endif //MARCEAU_WIFI
