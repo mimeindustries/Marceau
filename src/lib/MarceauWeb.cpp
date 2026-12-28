@@ -1,3 +1,6 @@
+#include "MarceauPlatform.h"
+// Boards without WiFi don't use this file
+#ifdef MARCEAU_WIFI
 #include "Arduino.h"
 #include "MarceauWeb.h"
 #include "FS.h"
@@ -114,3 +117,5 @@ void MarceauWeb::begin() {
   server.addHandler(new MarceauRequestHandler());
   server.begin();
 }
+
+#endif //MARCEAU_WIFI

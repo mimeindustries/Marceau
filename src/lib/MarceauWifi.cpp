@@ -1,3 +1,6 @@
+#include "MarceauPlatform.h"
+// Boards without WiFi don't use this file
+#ifdef MARCEAU_WIFI
 #include <Arduino.h>
 #include "MarceauWifi.h"
 #ifdef ESP32
@@ -246,3 +249,5 @@ void MarceauWifi::loop(){
     wifiScanReady = true;
   }
 }
+
+#endif //MARCEAU_WIFI

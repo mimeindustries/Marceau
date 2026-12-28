@@ -2,6 +2,7 @@ static MarceauBase *m;
 
 #include "lib/builtin_commands.tpp"
 
+#ifdef MARCEAU_WIFI
 // Output handler for WebSocket clients. Serialised here, where ArduinoJson 5 is
 // available, so MarceauWebSocket.cpp never needs it (see MarceauWeb.h).
 static void sendWebSocketMsg(ArduinoJson::JsonObject &outMsg){
@@ -13,6 +14,8 @@ static void sendWebSocketMsg(ArduinoJson::JsonObject &outMsg){
   outMsg.printTo(buffer.get(), len + 1);
   MarceauWebSocket::sendText(buffer.get(), len);
 }
+
+#endif //MARCEAU_WIFI
 
 static Stream *serialOut = NULL;
 
@@ -34,10 +37,12 @@ Marceau<CMD_COUNT>::Marceau(){
   last_command = 0;
   serial_buffer_pos = 0;
   serial_buffer[0] = 0;
+#ifdef MARCEAU_WIFI
   ws_head = 0;
   ws_tail = 0;
   ws_dropped = false;
   ws_msg[0] = 0;
+#endif //MARCEAU_WIFI
 }
 
 template <uint8_t CMD_COUNT>
@@ -51,6 +56,7 @@ void Marceau<CMD_COUNT>::begin(bool _resetSettings){
     resetSettings();
   }
 
+#ifdef MARCEAU_WIFI
   if(wifiEnabled){
     // Start the WiFi
     wifi.begin(&settings);
@@ -61,6 +67,7 @@ void Marceau<CMD_COUNT>::begin(bool _resetSettings){
   }else{
     WiFi.mode(WIFI_OFF);
   }
+#endif //MARCEAU_WIFI
 
 }
 
@@ -89,6 +96,7 @@ void Marceau<CMD_COUNT>::resetSettings(){
   Serial.println("Resetting settings.");
   settings.settingsVersion = SETTINGS_VERSION;
 
+#ifdef MARCEAU_WIFI
   settings.sta_ssid[0] = 0;
   settings.sta_pass[0] = 0;
   settings.sta_dhcp = true;
@@ -168,6 +176,7 @@ void Marceau<CMD_COUNT>::resetSettings(){
   settings.colourCRGB[6][1] = 269;
   settings.colourCRGB[6][2] = 71;
   settings.colourCRGB[6][3] = 112;
+#endif //MARCEAU_WIFI
 
   saveSettings();
 }
@@ -176,7 +185,9 @@ template <uint8_t CMD_COUNT>
 void Marceau<CMD_COUNT>::initSettings(){
   // The settings are stored after the two magic bytes, so reserve room for
   // them too, plus any device settings area the sketch asked for
+#ifdef MARCEAU_WIFI
   EEPROM.begin(EEPROM_OFFSET + 2 + sizeof(MarceauSettings) + deviceSettingsBytes);
+#endif //MARCEAU_WIFI
 
 
   if(EEPROM.read(EEPROM_OFFSET) == MAGIC_BYTE_1 && EEPROM.read(EEPROM_OFFSET + 1) == MAGIC_BYTE_2 && EEPROM.read(EEPROM_OFFSET + 2) == SETTINGS_VERSION){
@@ -232,7 +243,11 @@ bool Marceau<CMD_COUNT>::saveDeviceSettings(const void *data, uint16_t bytes, ui
   for(uint16_t t = 0; t < bytes; t++){
     EEPROM.write(o + 3 + t, ((const uint8_t*)data)[t]);
   }
+#ifdef MARCEAU_WIFI
   return EEPROM.commit();
+#else
+  return true;
+#endif //MARCEAU_WIFI
 }
 
 template <uint8_t CMD_COUNT>
@@ -242,7 +257,9 @@ void Marceau<CMD_COUNT>::saveSettings(){
   for (unsigned int t=0; t<sizeof(settings); t++){
     EEPROM.write(EEPROM_OFFSET + 2 + t, *((char*)&settings + t));
   }
+#ifdef MARCEAU_WIFI
   EEPROM.commit();
+#endif //MARCEAU_WIFI
 }
 
 template <uint8_t CMD_COUNT>
@@ -250,11 +267,13 @@ void Marceau<CMD_COUNT>::initCmds(){
   // Set up the built in commands
   p.addCmd("ping",          _ping,          true);
   p.addCmd("uptime",        _uptime,        true);
+#ifdef MARCEAU_WIFI
   p.addCmd("freeHeap",      _freeHeap,      true);
   p.addCmd("getConfig",     _getConfig,     true);
   p.addCmd("setConfig",     _setConfig,     true);
   p.addCmd("resetConfig",   _resetConfig,   true);
   p.addCmd("startWifiScan", _startWifiScan, true);
+#endif //MARCEAU_WIFI
 }
 
 template <uint8_t CMD_COUNT>
@@ -288,6 +307,7 @@ void Marceau<CMD_COUNT>::serialHandler(){
 
 
 
+#ifdef MARCEAU_WIFI
 static void handleWs(char *msg){
   m->handleWsMsg(msg);
 }
@@ -376,7 +396,7 @@ void Marceau<CMD_COUNT>::wifiScanNotifier(){
 //    }
 //  }
 }
-
+#endif //MARCEAU_WIFI
 
 template <uint8_t CMD_COUNT>
 void Marceau<CMD_COUNT>::notify(const char * status, ArduinoJson::JsonObject &msg){
@@ -394,11 +414,13 @@ return last_command;
 
 template <uint8_t CMD_COUNT>
 void Marceau<CMD_COUNT>::loop(){
+#ifdef MARCEAU_WIFI
   if(wifiEnabled){
     wifi.loop();
     wsHandler();
     networkNotifier();
     wifiScanNotifier();
   }
+#endif //MARCEAU_WIFI
   serialHandler();
 }

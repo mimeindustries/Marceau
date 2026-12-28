@@ -15,6 +15,20 @@ Supported boards
 
 ESP32 (Arduino core 2.x or 3.x), ESP8266, and the Raspberry Pi Pico W and Pico 2 W.
 
+AVR boards such as the Arduino Uno, and Mirobot v1 and v2, are supported over serial only.
+
+### AVR (Arduino Uno, Mirobot v1 and v2)
+
+These boards have 2KB of RAM, so Marceau leaves out everything to do with WiFi:
+
+ * **Not available:** `enableWifi()`, `setHostname()`, `setDefaultAPName()`, the web and WebSocket servers, the
+   filesystem, and the `getConfig`, `setConfig`, `resetConfig`, `startWifiScan` and `freeHeap` commands.
+ * **Shorter messages:** a command can be up to 179 characters, and its parsed JSON has to fit in 128 bytes.
+ * **Settings:** Marceau only stores a version number, in the same place as Marceau 0.0.2 did, so Mirobot v1 and v2
+   keep their calibration when they're updated.
+ * **Libraries:** the web server libraries below aren't used. The Library Manager still offers to install them, which
+   does no harm.
+
 ### Raspberry Pi Pico W / Pico 2 W
 
 Use Earle Philhower's [arduino-pico](https://github.com/earlephilhower/arduino-pico) core (add
@@ -138,6 +152,11 @@ marcel.saveDeviceSettings(&mine, sizeof(mine), 1);
  * **If `MarceauSettings` changes size,** the area moves with it, so saved device settings fail their check and go back to defaults once.
  * **Size:** EEPROM is one 4KB flash sector on ESP8266 and on the Pico, and Marceau's own settings use about 350
    bytes of it.
+
+Changes in 1.2.0
+----------------
+
+ * **AVR boards work again**, over serial only (see above). They were last supported in 0.0.2.
 
 Changes in 0.1.0
 ----------------

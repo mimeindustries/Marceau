@@ -1,3 +1,4 @@
+#ifdef MARCEAU_WIFI
 static void _getConfig(ArduinoJson::JsonObject &inJson, ArduinoJson::JsonObject &outJson){
   m->getConfig(inJson, outJson);
 }
@@ -105,6 +106,7 @@ static void _startWifiScan(ArduinoJson::JsonObject &inJson, ArduinoJson::JsonObj
 static void _freeHeap(ArduinoJson::JsonObject &inJson, ArduinoJson::JsonObject &outJson){
   outJson["msg"] = marceauFreeHeap();
 }
+#endif //MARCEAU_WIFI
 
 static void _uptime(ArduinoJson::JsonObject &inJson, ArduinoJson::JsonObject &outJson){
   outJson["msg"] = millis();
