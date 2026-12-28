@@ -94,8 +94,8 @@ class Marceau: public MarceauBase{
     bool serialEnabled;
     CmdProcessor<CMD_COUNT+BUILTIN_CMDS> p;
 
-    // WebSocket messages arrive on the network task (ESP32) or in the SDK's
-    // system context (ESP8266). They're queued here and processed from loop()
+    // WebSocket messages arrive on the network task (ESP32), in the SDK's
+    // system context (ESP8266) or from lwIP's background context (Pico W). They're queued here and processed from loop()
     // so commands never run concurrently with loop() or where delay() is illegal.
     // The queue is a single-producer/single-consumer ring of null-terminated
     // messages, so several short messages (e.g. a "stop" sent while a slow

@@ -7,8 +7,12 @@
     #include "esp_system.h"
   #endif
 #endif
-
-Ticker sta_tick;
+#ifdef MARCEAU_RP2040
+  #include <pico/unique_id.h>
+#else
+  // arduino-pico has no Ticker library; staCheck() isn't used on the Pico
+  Ticker sta_tick;
+#endif
 
 volatile bool MarceauWifi::networkChanged = false;
 volatile bool MarceauWifi::online = false;
@@ -57,6 +61,8 @@ void MarceauWifi::begin(MarceauSettings * _settings){
     MarceauWifi::online = false;
   }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
 #endif
+  // Pico W / Pico 2 W: arduino-pico has no WiFi events. Station mode is
+  // disabled (see setupWifi), so there are no connection changes to report.
 
   setupWifi();
   setupDNS();
@@ -74,10 +80,17 @@ void MarceauWifi::defaultAPName(char * name){
   const size_t len = sizeof(((MarceauSettings*)0)->ap_ssid);
   if(_defaultAPName == NULL){
     uint8_t mac[6] = {0};
-    #ifdef ESP32
+    #if defined(ESP32)
       // Read the MAC from eFuse: the WiFi driver isn't running yet when the
       // settings are first reset, so WiFi.softAPmacAddress() would fail
       esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP);
+    #elif defined(MARCEAU_RP2040)
+      // The AP's MAC address reads as zero until the AP is running, so use
+      // the last bytes of the board's unique ID (from the flash chip) instead
+      pico_unique_board_id_t id;
+      pico_get_unique_board_id(&id);
+      mac[4] = id.id[PICO_UNIQUE_BOARD_ID_SIZE_BYTES - 2];
+      mac[5] = id.id[PICO_UNIQUE_BOARD_ID_SIZE_BYTES - 1];
     #else
       WiFi.softAPmacAddress(mac);
     #endif
@@ -108,17 +121,24 @@ void MarceauWifi::setupWifi(){
   // Don't let the ESP SDK persist the settings since we do this ourselves
   WiFi.persistent(false);
 
+#ifdef MARCEAU_RP2040
+  // Access point only (station mode is disabled below anyway). Fix the AP's
+  // address at 192.168.4.1, as on the ESP boards: older arduino-pico versions
+  // default to 192.168.42.1. softAPConfig() needs the mode set first.
+  WiFi.mode(WIFI_AP);
+  WiFi.softAPConfig(IPAddress(192, 168, 4, 1), IPAddress(192, 168, 4, 1), IPAddress(255, 255, 255, 0));
+#else
   // Put the WiFi into AP_STA mode
   WiFi.mode(WIFI_AP_STA);
 
   // Reinitialise the WiFi
   WiFi.disconnect();
+#endif
 
   // Set the hostname for DHCP
   #ifdef ESP8266
     WiFi.hostname(settings->ap_ssid);
-  #endif
-  #ifdef ESP32
+  #else
     WiFi.setHostname(settings->ap_ssid);
   #endif
   // Set up the access point
@@ -161,7 +181,8 @@ int MarceauWifi::getWifiScanData(ArduinoJson::JsonArray &msg, int done){
       // Check if we have already sent this SSID and filter if so
       rejected = false;
       for(int j=0; j< i; j++){
-        if(WiFi.SSID(i) == WiFi.SSID(j)){
+        // Compare as Strings: arduino-pico's SSID(i) returns a char pointer
+        if(String(WiFi.SSID(i)) == String(WiFi.SSID(j))){
           rejected = true;
           break;
         }
@@ -201,7 +222,7 @@ void MarceauWifi::setupDNS(){
     hostname = "local.marceau.com";
   }
   dnsServer.setErrorReplyCode(DNSReplyCode::ServerFailure);
-  dnsServer.start(53, hostname, IPAddress(192, 168, 4, 1));
+  dnsServer.start(53, hostname, WiFi.softAPIP());
 }
 
 void MarceauWifi::setHostname(const char * _hostname){
@@ -209,7 +230,9 @@ void MarceauWifi::setHostname(const char * _hostname){
 }
 
 void MarceauWifi::staCheck(){
+#ifndef MARCEAU_RP2040
   sta_tick.detach();
+#endif
   if(!(uint32_t)WiFi.localIP()){
     WiFi.mode(WIFI_AP);
   }
